@@ -3,16 +3,20 @@ version: '3.8'
 services:
   postgres:
     image: postgres:15-alpine
-    container_name: infrawatch-postgres
     restart: always
+    env_file:
+      - .env
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword
-      POSTGRES_DB: infrawatch
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-infrawatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-infrawatch}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-infrawatch}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - infrawatch-net
 
@@ -20,20 +24,23 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: infrawatch-backend
     restart: always
+    env_file:
+      - .env
     environment:
       DB_TYPE: postgres
       POSTGRES_SERVER: postgres
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword
-      POSTGRES_DB: infrawatch
-      POSTGRES_PORT: 5432
-      SECRET_KEY: "infrawatch-prod-jwt-secret-key"
+      SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY no .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "8000:8000"
-    depends_on:
-      - postgres
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     networks:
       - infrawatch-net
 
@@ -41,44 +48,50 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: infrawatch-frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
     restart: always
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
     ports:
       - "3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - infrawatch-net
 
   prometheus:
-    image: prom/prometheus:latest
-    container_name: infrawatch-prometheus
+    image: prom/prometheus:v2.55.1
     restart: always
     volumes:
       - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     ports:
       - "9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     networks:
       - infrawatch-net
 
   grafana:
-    image: grafana/grafana:latest
-    container_name: infrawatch-grafana
+    image: grafana/grafana:11.4.0
     restart: always
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_USERS_ALLOW_SIGN_UP=false
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Defina GRAFANA_ADMIN_PASSWORD no .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
     ports:
       - "3001:3000"
     volumes:
       - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana_data:/var/lib/grafana
     depends_on:
-      - prometheus
+      prometheus:
+        condition: service_healthy
     networks:
       - infrawatch-net
 
