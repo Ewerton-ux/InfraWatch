@@ -169,6 +169,74 @@ DB_TYPE=sqlite
 
 ---
 
+## 🔒 Configuração segura
+
+Copie o arquivo de exemplo e defina valores próprios:
+
+```bash
+cp .env.example .env
+```
+
+Antes de subir o ambiente de produção, altere:
+
+- `SECRET_KEY`
+- `POSTGRES_PASSWORD`
+- `DEFAULT_ADMIN_PASSWORD`
+- `GRAFANA_ADMIN_PASSWORD`
+- `CORS_ORIGINS`
+
+Não use mais credenciais embutidas no código ou nos arquivos versionados.
+
+## 🤖 Agente de métricas
+
+O projeto inclui um agente Python real baseado em `psutil`.
+
+```bash
+cd agent
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+export INFRAWATCH_SERVER_ID=1
+export INFRAWATCH_AGENT_TOKEN='token-gerado-no-cadastro-do-servidor'
+export INFRAWATCH_API_URL='http://localhost:8000/api/v1'
+python infrawatch_agent.py
+```
+
+Para Docker:
+
+```bash
+docker build -t infrawatch-agent ./agent
+docker run --rm \
+  -e INFRAWATCH_SERVER_ID=1 \
+  -e INFRAWATCH_AGENT_TOKEN='seu-token' \
+  -e INFRAWATCH_API_URL='http://host.docker.internal:8000/api/v1' \
+  infrawatch-agent
+```
+
+## 🩺 Health checks e migrações
+
+```bash
+curl http://localhost:8000/health/live
+curl http://localhost:8000/health/ready
+cd backend
+alembic upgrade head
+```
+
+## ✅ Testes e CI
+
+```bash
+cd backend
+pip install -r requirements.txt
+pytest -q
+cd ../frontend
+npm install
+npm run build
+```
+
+O GitHub Actions executa testes do backend e build do frontend a cada push e pull request.
+
+---
+
 ## 📈 Arquitetura
 
 ```
