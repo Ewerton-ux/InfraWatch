@@ -23,8 +23,14 @@ class Server(Base):
     ip_address = Column(String, nullable=False)
     environment = Column(String, default="production")  # production, staging, dev
     status = Column(String, default="ONLINE")  # ONLINE, WARNING, CRITICAL, OFFLINE
+    agent_token = Column(String(64), unique=True, nullable=True, index=True)
+    last_seen_at = Column(DateTime, nullable=True, index=True)
+    cpu_warning = Column(Float, default=75.0)
+    cpu_critical = Column(Float, default=90.0)
+    memory_warning = Column(Float, default=80.0)
+    memory_critical = Column(Float, default=90.0)
     created_at = Column(DateTime, default=datetime.utcnow)
-    
+
     metrics = relationship("MetricLog", back_populates="server", cascade="all, delete-orphan")
     alerts = relationship("Alert", back_populates="server", cascade="all, delete-orphan")
 
