@@ -9,6 +9,7 @@ from app.models.entities import User, Server, MetricLog, Alert
 from app.core.security import get_password_hash
 from app.api import auth, monitoring
 from app.core.middleware import SecurityHeadersMiddleware
+from app.core.logging import RequestLoggingMiddleware
 import random
 from datetime import datetime, timedelta
 
@@ -26,6 +27,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-Agent-Token"],
 )
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RequestLoggingMiddleware)
 
 Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 app.include_router(auth.router, prefix=settings.API_V1_STR)
