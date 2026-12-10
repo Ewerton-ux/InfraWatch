@@ -14,8 +14,8 @@ import { monitoringService, authService } from '../services/api';
 export default function Dashboard() {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [loginEmail, setLoginEmail] = useState('admin@infrawatch.io');
-  const [loginPassword, setLoginPassword] = useState('admin123');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
 
   const [overview, setOverview] = useState({
@@ -63,7 +63,7 @@ export default function Dashboard() {
       setToken(data.access_token);
       fetchDashboardData();
     } catch (err) {
-      setLoginError('Credenciais inválidas. Tente admin@infrawatch.io / admin123');
+      setLoginError('Credenciais inválidas. Verifique o e-mail e a senha.');
     }
   };
 
@@ -147,9 +147,10 @@ export default function Dashboard() {
 
   const handleDeleteServer = async (e, serverId) => {
     e.stopPropagation();
+    if (!window.confirm("Remover este servidor e todo o histórico associado?")) return;
     try {
       await monitoringService.deleteServer(serverId);
-      const remaining = servers.filter((s) => s.id !== serverId);
+      const remaining = servers.filter((server) => server.id !== serverId);
       setServers(remaining);
       if (selectedServer?.id === serverId) {
         if (remaining.length > 0) {
@@ -213,7 +214,7 @@ export default function Dashboard() {
           </form>
 
           <div className="mt-6 pt-4 border-t border-gray-800 text-center text-xs text-gray-500">
-            Padrão inicial: <span className="text-gray-300">admin@infrawatch.io</span> / <span className="text-gray-300">admin123</span>
+            Acesso protegido para usuários autorizados
           </div>
         </div>
       </div>
